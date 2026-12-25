@@ -76,9 +76,18 @@
 
           <aside class="insight-panel" aria-label="Herkenningsinformatie">
             <div class="panel-section active-gesture">
-              <p class="section-label">HERKEND GEBAAR</p>
-              <p id="active-gesture" class="active-gesture-value">—</p>
-              <p id="gesture-confidence" class="muted-copy">Maak een gebaar voor de camera</p>
+              <p class="section-label">HERKENDE HANDEN</p>
+              <div class="hand-feedback">
+                <span class="hand-label">Linker hand</span>
+                <p id="left-active-gesture" class="active-gesture-value">—</p>
+                <p id="left-gesture-confidence" class="muted-copy">Maak een gebaar voor de camera</p>
+              </div>
+              <div class="panel-divider"></div>
+              <div class="hand-feedback">
+                <span class="hand-label">Rechter hand</span>
+                <p id="right-active-gesture" class="active-gesture-value">—</p>
+                <p id="right-gesture-confidence" class="muted-copy">Maak een gebaar voor de camera</p>
+              </div>
             </div>
 
             <div class="panel-divider"></div>
@@ -123,6 +132,6 @@
       </main>
     </div>
 
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

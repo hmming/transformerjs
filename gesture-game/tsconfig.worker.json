@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": []
+  },
+  "include": [
+    "src/features/gesture-recognition/workers/**/*.ts",
+    "src/features/gesture-recognition/model/**/*.ts"
+  ]
+}
