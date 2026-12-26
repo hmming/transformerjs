@@ -166,7 +166,7 @@ h1 span { color: var(--green); }
     #0c100f;
 }
 
-#camera, #landmarks {
+#camera, #game-scene, #landmarks {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -175,8 +175,13 @@ h1 span { color: var(--green); }
 }
 
 #camera { display: none; object-fit: cover; }
-#landmarks { pointer-events: none; }
+#game-scene, #landmarks { pointer-events: none; }
+#game-scene { display: none; }
+#landmarks { z-index: 2; }
+#game-scene { z-index: 1; }
+#camera { z-index: 0; }
 .camera-stage.is-live #camera { display: block; }
+.camera-stage.is-live #game-scene { display: block; }
 
 .camera-placeholder {
   position: absolute;
@@ -227,6 +232,14 @@ h1 span { color: var(--green); }
   align-items: center;
   gap: 13px;
   margin-top: 16px;
+}
+
+.game-message {
+  min-height: 18px;
+  margin: 10px 2px 0;
+  color: #c7e7d0;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .primary-button {

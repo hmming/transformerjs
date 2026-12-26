@@ -5,5 +5,7 @@ export { GestureView } from "./ui/gesture-view";
 export { LandmarkRenderer } from "./ui/landmark-renderer";
 export type {
   GestureChangeDetail,
+  GestureName,
   HandResult,
+  Handedness,
 } from "./model/gesture-types";

@@ -8,6 +8,7 @@ import {
   type GestureChangeDetail,
   type HandResult,
 } from "../features/gesture-recognition";
+import { BaseballGame } from "../features/baseball-game/baseball-game";
 
 const INFERENCE_TARGET_RATE = 15;
 const MAX_INFERENCE_INTERVAL = 140;
@@ -20,11 +21,18 @@ export class GestureApp {
     this.view.canvas,
     this.view.cameraStage,
   );
+  private readonly game = new BaseballGame(
+    this.view.video,
+    this.view.gameCanvas,
+    this.view.cameraStage,
+    (message) => this.view.setGameMessage(message),
+  );
   private readonly tracker = new GestureTracker(
     (handedness, gesture, confidence) => {
       this.view.setHandFeedback(handedness, gesture, confidence);
     },
     (detail) => {
+      this.game.handleGestureChange(detail);
       window.dispatchEvent(new CustomEvent<GestureChangeDetail>("gesture:change", { detail }));
     },
   );
@@ -81,6 +89,7 @@ export class GestureApp {
     this.listeners.abort();
     this.stopCamera();
     this.recognition.dispose();
+    this.game.dispose();
   };
 
   private async startCamera(): Promise<void> {
@@ -91,26 +100,44 @@ export class GestureApp {
     const session = ++this.session;
     this.recognition.setSession(session);
 
+    let started: boolean;
     try {
-      const started = await this.camera.start(() => (
+      started = await this.camera.start(() => (
         !this.isDisposed && session === this.session
       ));
-      if (!started) return;
+    } catch (error: unknown) {
+      if (session !== this.session) return;
+      this.stopCamera();
+      this.view.setStatus("error", "Kan niet starten");
+      this.view.showError(describeCameraError(error));
+      this.isStarting = false;
+      this.view.setStarting(false);
+      return;
+    }
 
-      this.isRunning = true;
-      this.view.setCameraActive(true);
-      this.resetTrackingAndMetrics();
-      this.view.setStatus("loading", "AI-model laden");
-      await this.recognition.initialize();
+    if (!started) {
+      this.isStarting = false;
+      this.view.setStarting(false);
+      return;
+    }
+
+    this.isRunning = true;
+    this.view.setCameraActive(true);
+    this.resetTrackingAndMetrics();
+    this.view.setStatus("loading", "AI-model laden");
+
+    try {
+      await Promise.all([this.recognition.initialize(), this.game.initialize()]);
       if (!this.isRunning || session !== this.session) return;
-
       this.view.setStatus("ready", "Herkenning actief");
       this.animationFrame = requestAnimationFrame(this.processFrames);
     } catch (error: unknown) {
       if (session !== this.session) return;
       this.stopCamera();
       this.view.setStatus("error", "Kan niet starten");
-      this.view.showError(describeCameraError(error));
+      this.view.showError(
+        error instanceof Error ? error.message : "De demo kon niet worden gestart.",
+      );
     } finally {
       this.isStarting = false;
       this.view.setStarting(false);
@@ -127,6 +154,7 @@ export class GestureApp {
     this.view.setCameraActive(false);
     this.renderer.clear();
     this.tracker.clear();
+    this.game.reset();
     this.view.resetMetrics();
     this.view.setStatus("idle", "Camera uit");
   }
@@ -145,6 +173,8 @@ export class GestureApp {
       this.animationFrame = undefined;
       return;
     }
+
+    this.game.frame(now);
 
     if (
       now - this.lastInferenceAt >= this.inferenceInterval
@@ -178,6 +208,7 @@ export class GestureApp {
     );
     this.renderer.draw(hands);
     this.tracker.update(hands, now);
+    this.game.handleHands(hands, now);
   }
 
   private handleRecognitionError(message: string): void {

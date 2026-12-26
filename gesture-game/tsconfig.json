@@ -19,6 +19,7 @@
   "include": [
     "src/main.ts",
     "src/app/**/*.ts",
+    "src/features/baseball-game/**/*.ts",
     "src/features/gesture-recognition/index.ts",
     "src/features/gesture-recognition/model/**/*.ts",
     "src/features/gesture-recognition/services/**/*.ts",

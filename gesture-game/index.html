@@ -48,6 +48,7 @@
 
             <div id="camera-stage" class="camera-stage">
               <video id="camera" autoplay playsinline muted aria-label="Live camerabeeld"></video>
+              <canvas id="game-scene" aria-hidden="true"></canvas>
               <canvas id="landmarks" aria-hidden="true"></canvas>
               <div id="camera-placeholder" class="camera-placeholder">
                 <div class="camera-icon" aria-hidden="true">
@@ -64,6 +65,9 @@
                 <span id="gesture-label">Geen hand</span>
               </div>
             </div>
+            <p id="game-message" class="game-message" role="status" aria-live="polite">
+              Maak een vuist bij de bal om hem te pakken. Open je hand om te gooien.
+            </p>
 
             <div class="camera-controls">
               <button id="camera-button" class="primary-button" type="button">
