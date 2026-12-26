@@ -97,10 +97,24 @@
             <div class="panel-divider"></div>
 
             <div class="panel-section">
+              <p class="section-label">GEZICHTSUITDRUKKING</p>
+              <p id="facial-expression" class="expression-cue" aria-live="polite">
+                Gezicht niet gevonden
+              </p>
+              <p class="muted-copy">Zichtbare signalen, geen emotiediagnose.</p>
+            </div>
+
+            <div class="panel-divider"></div>
+
+            <div class="panel-section">
               <p class="section-label">PERFORMANCE</p>
               <div class="metric-row">
-                <span>Inferentietijd</span>
+                <span>Handherkenning</span>
                 <strong id="inference-time">— <small>ms</small></strong>
+              </div>
+              <div class="metric-row">
+                <span>Holistic</span>
+                <strong id="holistic-inference-time">— <small>ms</small></strong>
               </div>
               <div class="metric-row">
                 <span>Herkenningen</span>
@@ -132,7 +146,7 @@
         </section>
 
         <p id="error-message" class="error-message" role="alert" hidden></p>
-        <p class="footnote">MediaPipe Gesture Recognizer <span>·</span> Geen video-opslag <span>·</span> Camera stopt zodra je klaar bent</p>
+        <p class="footnote">MediaPipe Gesture Recognizer + Holistic <span>·</span> Geen video-opslag <span>·</span> Camera stopt zodra je klaar bent</p>
       </main>
     </div>
 

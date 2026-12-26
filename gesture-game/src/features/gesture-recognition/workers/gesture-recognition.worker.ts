@@ -11,6 +11,12 @@ self.addEventListener("message", (event: MessageEvent<GestureWorkerRequest>) => 
 });
 
 async function handleRequest(request: GestureWorkerRequest): Promise<void> {
+  if (request.type === "dispose") {
+    recognizer.close();
+    self.close();
+    return;
+  }
+
   if (request.type === "init") {
     postResponse({ type: "status", value: "model" });
     try {
@@ -26,7 +32,10 @@ async function handleRequest(request: GestureWorkerRequest): Promise<void> {
   }
 
   try {
-    const { hands, inferenceMs } = recognizer.recognizeFrame(request.frame, request.timestamp);
+    const { hands, inferenceMs } = recognizer.recognizeFrame(
+      request.frame,
+      request.timestamp,
+    );
     postResponse({ type: "result", hands, session: request.session, inferenceMs });
   } catch (error: unknown) {
     postResponse({

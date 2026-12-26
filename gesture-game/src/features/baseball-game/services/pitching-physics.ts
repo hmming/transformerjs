@@ -103,7 +103,7 @@ export class PitchingPhysics {
     this.requireBallBody().setNextKinematicTranslation(position);
   }
 
-  release(position: THREE.Vector3, handVelocity: THREE.Vector3): void {
+  release(position: THREE.Vector3, throwVelocity: THREE.Vector3): void {
     if (this.state !== "held") return;
     const body = this.requireBallBody();
     const rapier = this.requireRapier();
@@ -113,8 +113,8 @@ export class PitchingPhysics {
       (TARGET_POSITION.y - position.y + 0.5 * GRAVITY * flightSeconds ** 2) / flightSeconds,
       -FORWARD_SPEED,
     );
-    targetVelocity.x += handVelocity.x * 0.4;
-    targetVelocity.y += handVelocity.y * 0.4;
+    targetVelocity.x += throwVelocity.x * 0.4;
+    targetVelocity.y += throwVelocity.y * 0.4;
     targetVelocity.x = THREE.MathUtils.clamp(targetVelocity.x, -8, 8);
     targetVelocity.y = THREE.MathUtils.clamp(targetVelocity.y, -8, 8);
 

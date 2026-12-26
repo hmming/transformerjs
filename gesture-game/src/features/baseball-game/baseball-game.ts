@@ -4,14 +4,24 @@ import type {
   GestureName,
   HandResult,
   Handedness,
+  HolisticFrameResult,
+  PoseLandmark,
 } from "../gesture-recognition";
 import { PitchingPhysics, type PitchOutcome } from "./services/pitching-physics";
+import { ArmThrowTracker } from "./services/arm-throw-tracker";
 import { PitchingScene } from "./services/pitching-scene";
 
 const PALM_LANDMARKS = [0, 5, 9, 13, 17] as const;
 const POSITION_SMOOTHING = 0.55;
 const VELOCITY_SMOOTHING = 0.35;
 const MAX_HAND_SPEED = 8;
+const MIN_POSE_VISIBILITY = 0.45;
+const ARM_TRACKING_GRACE_MS = 350;
+
+const ARM_LANDMARKS = {
+  Left: { shoulder: 11, elbow: 13, wrist: 15 },
+  Right: { shoulder: 12, elbow: 14, wrist: 16 },
+} as const;
 
 type GameMessageHandler = (message: string) => void;
 
@@ -23,11 +33,13 @@ export class BaseballGame {
   private activeHand: Handedness | undefined;
   private activeGesture: GestureName | null = null;
   private readonly latestPositions = new Map<Handedness, THREE.Vector3>();
+  private readonly armTracker = new ArmThrowTracker();
   private smoothedPosition: THREE.Vector3 | undefined;
   private previousPosition: THREE.Vector3 | undefined;
   private previousSampleAt = 0;
   private readonly handVelocity = new THREE.Vector3();
   private lastFrameAt = 0;
+  private lastArmSampleAt = 0;
   private message = "";
 
   constructor(
@@ -99,6 +111,38 @@ export class BaseballGame {
     }
   }
 
+  handleHolistic(result: HolisticFrameResult, now: number): void {
+    const scene = this.scene;
+    const activeHand = this.activeHand;
+    if (!scene || !activeHand || !this.video.videoWidth || !this.video.videoHeight) return;
+
+    const indices = ARM_LANDMARKS[activeHand];
+    const shoulder = result.poseLandmarks[indices.shoulder];
+    const elbow = result.poseLandmarks[indices.elbow];
+    const wrist = result.poseLandmarks[indices.wrist];
+    if (
+      !shoulder
+      || !elbow
+      || !wrist
+      || !this.hasPoseVisibility(shoulder)
+      || !this.hasPoseVisibility(elbow)
+      || !this.hasPoseVisibility(wrist)
+    ) {
+      if (this.lastArmSampleAt && now - this.lastArmSampleAt > ARM_TRACKING_GRACE_MS) {
+        this.armTracker.reset();
+        this.lastArmSampleAt = 0;
+      }
+      return;
+    }
+
+    this.armTracker.update({
+      shoulder: scene.handPosition(shoulder, this.video.videoWidth, this.video.videoHeight),
+      elbow: scene.handPosition(elbow, this.video.videoWidth, this.video.videoHeight),
+      wrist: scene.handPosition(wrist, this.video.videoWidth, this.video.videoHeight),
+    }, now);
+    this.lastArmSampleAt = now;
+  }
+
   handleGestureChange(detail: GestureChangeDetail): void {
     if (detail.gesture === "Closed_Fist") {
       if (this.activeHand && this.activeHand !== detail.hand) return;
@@ -117,7 +161,15 @@ export class BaseballGame {
     if (detail.hand !== this.activeHand) return;
     if (detail.gesture === "Open_Palm" && this.physics.isHeld) {
       const position = this.smoothedPosition ?? this.latestPositions.get(detail.hand);
-      if (position) this.physics.release(position, this.handVelocity);
+      if (position) {
+        const poseVelocity = this.armTracker.velocity;
+        if (!this.lastArmSampleAt || performance.now() - this.lastArmSampleAt > ARM_TRACKING_GRACE_MS) {
+          poseVelocity.set(0, 0, 0);
+        }
+        const throwVelocity = this.handVelocity.clone().multiplyScalar(0.55)
+          .addScaledVector(poseVelocity, 0.45);
+        this.physics.release(position, throwVelocity);
+      }
       this.activeHand = undefined;
       this.activeGesture = null;
       this.clearHandMotion();
@@ -208,6 +260,12 @@ export class BaseballGame {
     this.previousPosition = undefined;
     this.previousSampleAt = 0;
     this.handVelocity.set(0, 0, 0);
+    this.armTracker.reset();
+    this.lastArmSampleAt = 0;
+  }
+
+  private hasPoseVisibility(landmark: PoseLandmark): boolean {
+    return (landmark.visibility ?? 1) >= MIN_POSE_VISIBILITY;
   }
 
   private getPalm(hand: HandResult): { x: number; y: number } | undefined {

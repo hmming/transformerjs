@@ -1,4 +1,5 @@
 import { GESTURE_NAMES, HANDEDNESSES } from "../model/gesture-config";
+import type { FacialExpressionCue } from "../model/facial-expression";
 import type { GestureName, Handedness, StatusState } from "../model/gesture-types";
 
 function requireElement<T extends Element>(selector: string): T {
@@ -35,12 +36,25 @@ export class GestureView {
     },
   };
   private readonly inferenceTime = requireElement<HTMLElement>("#inference-time");
+  private readonly holisticInferenceTime = requireElement<HTMLElement>("#holistic-inference-time");
   private readonly inferenceRate = requireElement<HTMLElement>("#inference-rate");
   private readonly computeMode = requireElement<HTMLElement>("#compute-mode");
   private readonly gameMessage = requireElement<HTMLElement>("#game-message");
+  private readonly facialExpression = requireElement<HTMLElement>("#facial-expression");
 
   setGameMessage(message: string): void {
     this.gameMessage.textContent = message;
+  }
+
+  setFacialExpression(cue: FacialExpressionCue): void {
+    this.facialExpression.textContent = {
+      "not-detected": "Gezicht niet gevonden",
+      unclear: "Uitdrukking onduidelijk",
+      neutral: "Geen duidelijke expressie",
+      smiling: "Glimlach",
+      surprised: "Verraste uitdrukking",
+    }[cue];
+    this.facialExpression.dataset.expression = cue;
   }
 
   setStarting(starting: boolean): void {
@@ -87,14 +101,23 @@ export class GestureView {
     this.inferenceTime.textContent = `${Math.round(duration)} ms`;
   }
 
+  setHolisticInferenceTime(duration: number): void {
+    this.holisticInferenceTime.textContent = `${Math.round(duration)} ms`;
+  }
+
   setInferenceRate(rate: number): void {
     this.inferenceRate.textContent = `${rate} fps`;
   }
 
   resetMetrics(): void {
     this.inferenceTime.textContent = "— ms";
+    this.holisticInferenceTime.textContent = "— ms";
     this.inferenceRate.textContent = "— fps";
     this.computeMode.textContent = "—";
+  }
+
+  resetFacialExpression(): void {
+    this.setFacialExpression("not-detected");
   }
 
   setComputeMode(mode: string): void {

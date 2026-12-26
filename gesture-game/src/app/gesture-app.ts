@@ -1,12 +1,17 @@
 import {
   CameraController,
   describeCameraError,
+  FacialExpressionTracker,
   GestureRecognitionClient,
   GestureTracker,
   GestureView,
   LandmarkRenderer,
   type GestureChangeDetail,
+  type ComputeMode,
   type HandResult,
+  type HolisticFrameResult,
+  type PoseLandmark,
+  type VisionTaskKind,
 } from "../features/gesture-recognition";
 import { BaseballGame } from "../features/baseball-game/baseball-game";
 
@@ -38,10 +43,16 @@ export class GestureApp {
   );
   private readonly recognition = new GestureRecognitionClient({
     onStatus: () => this.view.setStatus("loading", "AI-model laden"),
-    onComputeMode: (mode) => this.view.setComputeMode(mode),
-    onResult: (hands, duration, session) => this.handleResult(hands, duration, session),
+    onComputeMode: (mode, task) => this.handleComputeMode(mode, task),
+    onResult: (hands, holistic, duration, session) => (
+      this.handleResult(hands, holistic, duration, session)
+    ),
     onError: (message) => this.handleRecognitionError(message),
   });
+  private readonly facialExpression = new FacialExpressionTracker();
+  private computeModes: Partial<Record<VisionTaskKind, ComputeMode>> = {};
+  private latestHands: HandResult[] = [];
+  private latestPose: PoseLandmark[] = [];
   private readonly listeners = new AbortController();
   private isRunning = false;
   private isStarting = false;
@@ -155,16 +166,23 @@ export class GestureApp {
     this.renderer.clear();
     this.tracker.clear();
     this.game.reset();
+    this.latestHands = [];
+    this.latestPose = [];
+    this.facialExpression.reset();
+    this.view.resetFacialExpression();
     this.view.resetMetrics();
     this.view.setStatus("idle", "Camera uit");
   }
 
   private resetTrackingAndMetrics(): void {
     this.tracker.reset();
+    this.latestHands = [];
+    this.latestPose = [];
     this.inferenceCount = 0;
     this.fpsWindowStarted = 0;
     this.inferenceInterval = 1000 / INFERENCE_TARGET_RATE;
     this.view.resetMetrics();
+    this.updateComputeModeLabel();
     this.view.resetHandFeedback();
   }
 
@@ -188,27 +206,56 @@ export class GestureApp {
     this.animationFrame = requestAnimationFrame(this.processFrames);
   };
 
-  private handleResult(hands: HandResult[], duration: number, session: number): void {
+  private handleResult(
+    hands: HandResult[] | undefined,
+    holistic: HolisticFrameResult | undefined,
+    duration: number,
+    session: number,
+  ): void {
     if (!this.isRunning || session !== this.session) return;
-
-    this.view.setInferenceTime(duration);
-    this.inferenceCount += 1;
     const now = performance.now();
-    if (!this.fpsWindowStarted) this.fpsWindowStarted = now;
-    if (now - this.fpsWindowStarted >= 1000) {
-      const rate = Math.round(this.inferenceCount * 1000 / (now - this.fpsWindowStarted));
-      this.view.setInferenceRate(rate);
-      this.inferenceCount = 0;
-      this.fpsWindowStarted = now;
+
+    if (hands) {
+      this.latestHands = hands;
+      this.view.setInferenceTime(duration);
+      this.inferenceCount += 1;
+      if (!this.fpsWindowStarted) this.fpsWindowStarted = now;
+      if (now - this.fpsWindowStarted >= 1000) {
+        const rate = Math.round(this.inferenceCount * 1000 / (now - this.fpsWindowStarted));
+        this.view.setInferenceRate(rate);
+        this.inferenceCount = 0;
+        this.fpsWindowStarted = now;
+      }
+
+      this.inferenceInterval = Math.min(
+        MAX_INFERENCE_INTERVAL,
+        Math.max(1000 / INFERENCE_TARGET_RATE, duration * 1.25),
+      );
+      this.tracker.update(hands, now);
+      this.game.handleHands(hands, now);
     }
 
-    this.inferenceInterval = Math.min(
-      MAX_INFERENCE_INTERVAL,
-      Math.max(1000 / INFERENCE_TARGET_RATE, duration * 1.25),
+    if (holistic) {
+      this.latestPose = holistic.poseLandmarks;
+      this.view.setHolisticInferenceTime(duration);
+      this.game.handleHolistic(holistic, now);
+      this.view.setFacialExpression(this.facialExpression.update(holistic.faceBlendshapes));
+    }
+    this.renderer.draw(this.latestHands, this.latestPose);
+  }
+
+  private handleComputeMode(mode: ComputeMode, task: VisionTaskKind): void {
+    this.computeModes[task] = mode;
+    this.updateComputeModeLabel();
+  }
+
+  private updateComputeModeLabel(): void {
+    this.view.setComputeMode(
+      (["hand", "holistic"] as const)
+        .filter((taskKind) => this.computeModes[taskKind])
+        .map((taskKind) => `${taskKind === "hand" ? "Hand" : "Holistic"} ${this.computeModes[taskKind]}`)
+        .join(" / "),
     );
-    this.renderer.draw(hands);
-    this.tracker.update(hands, now);
-    this.game.handleHands(hands, now);
   }
 
   private handleRecognitionError(message: string): void {

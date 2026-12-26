@@ -1,8 +1,13 @@
-import { type GestureRecognizerOptions } from "@mediapipe/tasks-vision";
+import {
+  type GestureRecognizerOptions,
+  type HolisticLandmarkerOptions,
+} from "@mediapipe/tasks-vision";
 import type { ComputeMode, GestureName } from "./gesture-types";
 
 export const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
+export const HOLISTIC_MODEL_URL =
+  "https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/1/holistic_landmarker.task";
 export const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
 
 export const MIN_CONFIDENCE = 0.65;
@@ -50,5 +55,21 @@ export function createRecognizerOptions(delegate: ComputeMode): GestureRecognize
     cannedGesturesClassifierOptions: {
       scoreThreshold: 0.55,
     },
+  };
+}
+
+export function createHolisticOptions(delegate: ComputeMode): HolisticLandmarkerOptions {
+  return {
+    baseOptions: {
+      modelAssetPath: HOLISTIC_MODEL_URL,
+      delegate,
+    },
+    runningMode: "VIDEO",
+    minFaceDetectionConfidence: 0.55,
+    minFacePresenceConfidence: 0.5,
+    minPoseDetectionConfidence: 0.55,
+    minPosePresenceConfidence: 0.5,
+    outputFaceBlendshapes: true,
+    outputPoseSegmentationMasks: false,
   };
 }
