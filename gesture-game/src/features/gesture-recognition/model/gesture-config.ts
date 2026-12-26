@@ -7,6 +7,11 @@ export const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1
 
 export const MIN_CONFIDENCE = 0.65;
 export const STABLE_FRAMES = 3;
+export const FIST_MIN_CONFIDENCE = 0.55;
+export const FIST_STABLE_FRAMES = 2;
+export const OPEN_PALM_MIN_CONFIDENCE = 0.55;
+export const OPEN_PALM_STABLE_FRAMES = 2;
+export const GESTURE_LOSS_GRACE_MS = 450;
 export const MAX_CANVAS_PIXEL_RATIO = 2;
 
 export const GESTURE_NAMES = {
@@ -17,7 +22,7 @@ export const GESTURE_NAMES = {
 } satisfies Record<GestureName, string>;
 
 export const GAME_ACTIONS = {
-  Open_Palm: "pause",
+  Open_Palm: "throw",
   Closed_Fist: "grab",
   Thumb_Up: "confirm",
   Victory: "jump",

@@ -2,6 +2,8 @@
 
 A frontend-only camera demo that recognizes hand gestures locally in the browser with MediaPipe Gesture Recognizer.
 
+The demo also includes a first baseball-throwing prototype: make a fist near the ball in the camera overlay to grab it, move your hand to steer the pitch, then open your hand to release it toward the target. Open-palm release is confirmed over two stable frames. The 3D lane and target are screen-space overlays, not world-locked AR. Pose-guided aiming and special pitches are not part of this prototype yet.
+
 ## Run locally
 
 ```sh

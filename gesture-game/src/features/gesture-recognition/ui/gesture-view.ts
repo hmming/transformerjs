@@ -12,6 +12,7 @@ function requireElement<T extends Element>(selector: string): T {
 export class GestureView {
   readonly video = requireElement<HTMLVideoElement>("#camera");
   readonly canvas = requireElement<HTMLCanvasElement>("#landmarks");
+  readonly gameCanvas = requireElement<HTMLCanvasElement>("#game-scene");
   readonly cameraStage = requireElement<HTMLElement>("#camera-stage");
   readonly cameraButton = requireElement<HTMLButtonElement>("#camera-button");
 
@@ -36,6 +37,11 @@ export class GestureView {
   private readonly inferenceTime = requireElement<HTMLElement>("#inference-time");
   private readonly inferenceRate = requireElement<HTMLElement>("#inference-rate");
   private readonly computeMode = requireElement<HTMLElement>("#compute-mode");
+  private readonly gameMessage = requireElement<HTMLElement>("#game-message");
+
+  setGameMessage(message: string): void {
+    this.gameMessage.textContent = message;
+  }
 
   setStarting(starting: boolean): void {
     this.cameraButton.disabled = starting;

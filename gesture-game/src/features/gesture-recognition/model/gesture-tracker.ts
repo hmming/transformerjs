@@ -1,4 +1,14 @@
-import { GAME_ACTIONS, HANDEDNESSES, MIN_CONFIDENCE, STABLE_FRAMES } from "./gesture-config";
+import {
+  FIST_MIN_CONFIDENCE,
+  FIST_STABLE_FRAMES,
+  GAME_ACTIONS,
+  GESTURE_LOSS_GRACE_MS,
+  HANDEDNESSES,
+  MIN_CONFIDENCE,
+  OPEN_PALM_MIN_CONFIDENCE,
+  OPEN_PALM_STABLE_FRAMES,
+  STABLE_FRAMES,
+} from "./gesture-config";
 import type {
   GestureChangeDetail,
   GestureName,
@@ -11,6 +21,7 @@ interface TrackingState {
   pendingGesture: GestureName | null;
   pendingFrames: number;
   lastGestureAt: number;
+  lastSeenAt: number;
 }
 
 type FeedbackHandler = (
@@ -26,6 +37,7 @@ function createTrackingState(): TrackingState {
     pendingGesture: null,
     pendingFrames: 0,
     lastGestureAt: 0,
+    lastSeenAt: 0,
   };
 }
 
@@ -59,7 +71,16 @@ export class GestureTracker {
     }
 
     for (const handedness of HANDEDNESSES) {
-      if (!detected.has(handedness)) this.clearHand(handedness);
+      if (detected.has(handedness)) continue;
+      const tracking = this.tracking[handedness];
+      tracking.pendingGesture = null;
+      tracking.pendingFrames = 0;
+      if (
+        tracking.currentGesture
+        && now - tracking.lastSeenAt > GESTURE_LOSS_GRACE_MS
+      ) {
+        this.clearHand(handedness);
+      }
     }
   }
 
@@ -77,10 +98,16 @@ export class GestureTracker {
 
   private updateHand(hand: HandResult, handedness: Handedness, now: number): void {
     const tracking = this.tracking[handedness];
-    if (!isGestureName(hand.gesture) || hand.confidence < MIN_CONFIDENCE) {
+    tracking.lastSeenAt = now;
+    const minConfidence = hand.gesture === "Closed_Fist"
+      ? FIST_MIN_CONFIDENCE
+      : hand.gesture === "Open_Palm"
+        ? OPEN_PALM_MIN_CONFIDENCE
+        : MIN_CONFIDENCE;
+    if (!isGestureName(hand.gesture) || hand.confidence < minConfidence) {
       tracking.pendingGesture = null;
       tracking.pendingFrames = 0;
-      if (tracking.currentGesture && now - tracking.lastGestureAt > 350) {
+      if (tracking.currentGesture && now - tracking.lastGestureAt > GESTURE_LOSS_GRACE_MS) {
         this.setActiveGesture(handedness, null);
       }
       return;
@@ -94,7 +121,12 @@ export class GestureTracker {
       tracking.pendingFrames = 1;
     }
 
-    if (tracking.pendingFrames >= STABLE_FRAMES && tracking.currentGesture !== hand.gesture) {
+    const stableFrames = hand.gesture === "Closed_Fist"
+      ? FIST_STABLE_FRAMES
+      : hand.gesture === "Open_Palm"
+        ? OPEN_PALM_STABLE_FRAMES
+        : STABLE_FRAMES;
+    if (tracking.pendingFrames >= stableFrames && tracking.currentGesture !== hand.gesture) {
       this.setActiveGesture(handedness, hand.gesture, hand.confidence);
     } else if (tracking.currentGesture === hand.gesture) {
       this.onFeedback(handedness, hand.gesture, hand.confidence);
