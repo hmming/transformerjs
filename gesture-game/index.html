@@ -66,8 +66,19 @@
               </div>
             </div>
             <p id="game-message" class="game-message" role="status" aria-live="polite">
-              Maak een vuist bij de bal om hem te pakken. Open je hand om te gooien.
+              Pak de bal met een vuist. Beweeg je hand in X/Y om te mikken; verder van de camera = meer kracht. Open om te gooien.
             </p>
+            <div class="game-power">
+              <div class="game-power-heading">
+                <label for="game-power-meter">Werpkracht</label>
+                <output id="game-power-value" for="game-power-meter">50%</output>
+              </div>
+              <meter id="game-power-meter" min="0" max="100" value="50">50%</meter>
+              <span class="game-power-hint">Hand verder van de camera = meer kracht</span>
+            </div>
+            <button id="game-reset-button" class="primary-button game-reset-button" type="button" hidden>
+              Reset game
+            </button>
 
             <div class="camera-controls">
               <button id="camera-button" class="primary-button" type="button">

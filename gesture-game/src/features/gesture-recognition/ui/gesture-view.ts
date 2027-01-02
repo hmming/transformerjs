@@ -16,6 +16,7 @@ export class GestureView {
   readonly gameCanvas = requireElement<HTMLCanvasElement>("#game-scene");
   readonly cameraStage = requireElement<HTMLElement>("#camera-stage");
   readonly cameraButton = requireElement<HTMLButtonElement>("#camera-button");
+  readonly gameResetButton = requireElement<HTMLButtonElement>("#game-reset-button");
 
   private readonly placeholder = requireElement<HTMLElement>("#camera-placeholder");
   private readonly cameraButtonLabel = requireElement<HTMLElement>("#camera-button-label");
@@ -40,10 +41,24 @@ export class GestureView {
   private readonly inferenceRate = requireElement<HTMLElement>("#inference-rate");
   private readonly computeMode = requireElement<HTMLElement>("#compute-mode");
   private readonly gameMessage = requireElement<HTMLElement>("#game-message");
+  private readonly gamePowerMeter = requireElement<HTMLMeterElement>("#game-power-meter");
+  private readonly gamePowerValue = requireElement<HTMLOutputElement>("#game-power-value");
   private readonly facialExpression = requireElement<HTMLElement>("#facial-expression");
 
   setGameMessage(message: string): void {
     this.gameMessage.textContent = message;
+  }
+
+  setGamePower(power: number): void {
+    const percentage = Math.round(power * 100);
+    if (this.gamePowerMeter.value === percentage) return;
+    this.gamePowerMeter.value = percentage;
+    this.gamePowerMeter.textContent = `${percentage}%`;
+    this.gamePowerValue.value = `${percentage}%`;
+  }
+
+  setGameOver(gameOver: boolean): void {
+    this.gameResetButton.hidden = !gameOver;
   }
 
   setFacialExpression(cue: FacialExpressionCue): void {

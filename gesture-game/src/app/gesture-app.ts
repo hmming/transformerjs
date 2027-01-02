@@ -31,6 +31,8 @@ export class GestureApp {
     this.view.gameCanvas,
     this.view.cameraStage,
     (message) => this.view.setGameMessage(message),
+    (power) => this.view.setGamePower(power),
+    (gameOver) => this.view.setGameOver(gameOver),
   );
   private readonly tracker = new GestureTracker(
     (handedness, gesture, confidence) => {
@@ -68,6 +70,9 @@ export class GestureApp {
     this.view.cameraButton.addEventListener("click", this.handleCameraButton, {
       signal: this.listeners.signal,
     });
+    this.view.gameResetButton.addEventListener("click", this.handleGameReset, {
+      signal: this.listeners.signal,
+    });
     document.addEventListener("visibilitychange", this.handleVisibilityChange, {
       signal: this.listeners.signal,
     });
@@ -83,6 +88,10 @@ export class GestureApp {
     } else {
       void this.startCamera();
     }
+  };
+
+  private readonly handleGameReset = (): void => {
+    this.game.reset();
   };
 
   private readonly handleVisibilityChange = (): void => {
@@ -238,7 +247,6 @@ export class GestureApp {
     if (holistic) {
       this.latestPose = holistic.poseLandmarks;
       this.view.setHolisticInferenceTime(duration);
-      this.game.handleHolistic(holistic, now);
       this.view.setFacialExpression(this.facialExpression.update(holistic.faceBlendshapes));
     }
     this.renderer.draw(this.latestHands, this.latestPose);
